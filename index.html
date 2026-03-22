@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>TAVRON</title>
+<meta name="description" content="Discover apps, links and exclusive content."/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#07090f;--bg2:#0d1120;--card:rgba(255,255,255,.04);--cb:rgba(255,255,255,.08);--ac:#00e5ff;--a2:#7c3aed;--a3:#f97316;--tx:#eef2ff;--t2:#7c8ca0;--t3:#3d4a5c;--r:14px}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tx);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:var(--a2);border-radius:4px}
+
+/* NOTIFICATION BANNER */
+#nb{position:fixed;top:0;left:0;right:0;z-index:3000;transform:translateY(-100%);transition:transform .4s cubic-bezier(.16,1,.3,1)}
+#nb.show{transform:translateY(0)}
+.nbi{background:linear-gradient(90deg,#160828,#0b1d3c);border-bottom:1px solid rgba(124,58,237,.28);padding:11px 20px;display:flex;align-items:center;gap:12px}
+.nbpulse{width:8px;height:8px;border-radius:50%;background:var(--a2);animation:pu 1.2s infinite;flex-shrink:0}
+@keyframes pu{0%,100%{opacity:1}50%{opacity:.3}}
+.nbmsg{flex:1;font-size:13px}.nbmsg strong{color:#c4b5fd}
+.nbview{background:rgba(124,58,237,.22);border:1px solid rgba(124,58,237,.38);color:#c4b5fd;font-size:11px;font-weight:600;padding:5px 13px;border-radius:7px;cursor:pointer;white-space:nowrap;transition:all .2s}
+.nbview:hover{background:rgba(124,58,237,.4)}
+.nbclose{background:none;border:none;color:rgba(255,255,255,.5);font-size:16px;cursor:pointer;padding:0 3px;line-height:1}
+
+/* ANNOUNCEMENT BANNER */
+#ann{display:none;padding:9px 18px;font-size:13px;font-weight:500;text-align:center;border-bottom:1px solid rgba(255,255,255,.07);position:relative}
+#ann.info{background:rgba(0,229,255,.09);color:var(--ac)}
+#ann.success{background:rgba(16,185,129,.09);color:#34d399}
+#ann.warning{background:rgba(234,179,8,.09);color:#fbbf24}
+#ann.promo{background:linear-gradient(90deg,rgba(124,58,237,.15),rgba(249,115,22,.1));color:#f9a8d4}
+.ann-x{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;color:inherit;opacity:.55;cursor:pointer;font-size:15px;line-height:1}
+.ann-x:hover{opacity:1}
+
+/* OVERLAY + SIDEBAR */
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:900;opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(4px)}
+#ov.open{opacity:1;pointer-events:all}
+#sb{position:fixed;top:0;left:0;height:100vh;width:262px;background:#08101b;border-right:1px solid rgba(0,229,255,.07);z-index:1000;transform:translateX(-100%);transition:transform .36s cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column}
+#sb.open{transform:translateX(0)}
+.sbh{padding:20px 18px 14px;border-bottom:1px solid rgba(255,255,255,.05);display:flex;align-items:center;gap:11px}
+.sb-logo-ico{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--ac),var(--a2));display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
+.sb-logo-ico img,.sb-logo-ico svg{width:100%;height:100%;object-fit:cover}
+.sb-brand{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;letter-spacing:2px;background:linear-gradient(90deg,var(--ac),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.snav{flex:1;padding:11px 7px;overflow-y:auto}
+.nsl{font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--t3);padding:9px 11px 3px;font-weight:500}
+.ni{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;cursor:pointer;color:var(--t2);font-size:13px;transition:all .18s;margin:1px 0}
+.ni:hover,.ni.on{background:rgba(0,229,255,.07);color:var(--ac)}
+.ni svg{width:15px;height:15px;opacity:.5;flex-shrink:0;transition:opacity .18s}
+.ni:hover svg,.ni.on svg{opacity:1}
+.sbf{padding:11px 14px;border-top:1px solid rgba(255,255,255,.05);font-size:11px;color:var(--t3);text-align:center}
+
+/* TOPBAR */
+#tb{position:fixed;top:0;left:0;right:0;height:58px;background:rgba(7,9,15,.93);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.05);z-index:800;display:flex;align-items:center;padding:0 15px;gap:12px;transition:top .38s cubic-bezier(.16,1,.3,1)}
+#tb.pushed{top:40px}
+#mb{width:36px;height:36px;border:none;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:8px;transition:background .2s}
+#mb:hover{background:rgba(255,255,255,.06)}
+#mb span{display:block;width:19px;height:2px;background:var(--tx);border-radius:2px}
+.tbl{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;letter-spacing:3px;background:linear-gradient(90deg,var(--ac),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:flex;align-items:center;gap:7px;flex-shrink:0}
+.tbl-ico{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--ac),var(--a2));display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.tbl-ico img,.tbl-ico svg{width:100%;height:100%;object-fit:cover}
+.sw{flex:1;max-width:360px;margin:0 auto;position:relative}
+.sw input{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:19px;padding:7px 12px 7px 34px;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;transition:border .2s}
+.sw input:focus{border-color:rgba(0,229,255,.28)}
+.sw input::placeholder{color:var(--t3)}
+.swi{position:absolute;left:11px;top:50%;transform:translateY(-50%);opacity:.3;pointer-events:none}
+.tbtags{display:flex;gap:6px;margin-left:auto}
+.tbtag{background:rgba(0,229,255,.07);border:1px solid rgba(0,229,255,.12);color:var(--ac);font-size:11px;padding:4px 10px;border-radius:15px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.tbtag:hover{background:rgba(0,229,255,.13)}
+.tb-bell{position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:8px;transition:background .2s;flex-shrink:0}
+.tb-bell:hover{background:rgba(255,255,255,.06)}
+.tb-bell svg{width:17px;height:17px;opacity:.55}
+.bdot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--a2);border:2px solid var(--bg);display:none}
+.bdot.on{display:block;animation:pu 1.2s infinite}
+
+/* MAIN */
+main{padding-top:74px}
+.sec{padding:22px 16px;max-width:1100px;margin:0 auto}
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.st{font-family:'Syne',sans-serif;font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px}
+.sd{width:7px;height:7px;border-radius:50%;background:var(--ac);box-shadow:0 0 8px var(--ac);animation:pu 2s infinite}
+
+/* HERO */
+.hero{margin:12px 16px 0;max-width:1100px;margin-left:auto;margin-right:auto;border-radius:19px;background:linear-gradient(135deg,#0c1e3c,#170828 50%,#091d1d);border:1px solid rgba(0,229,255,.08);padding:42px 38px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-60px;right:-60px;width:220px;height:220px;background:radial-gradient(circle,rgba(0,229,255,.09),transparent 70%)}
+.hero::after{content:'';position:absolute;bottom:-40px;left:15%;width:150px;height:150px;background:radial-gradient(circle,rgba(124,58,237,.1),transparent 70%)}
+.hbdg{display:inline-flex;align-items:center;gap:6px;background:rgba(0,229,255,.07);border:1px solid rgba(0,229,255,.14);border-radius:14px;padding:3px 11px;font-size:10px;color:var(--ac);letter-spacing:1px;text-transform:uppercase;margin-bottom:12px}
+.hbdg::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--ac);animation:pu 2s infinite;display:inline-block}
+.hero h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(22px,4.5vw,44px);line-height:1.1;margin-bottom:10px}
+.hero h1 span{background:linear-gradient(90deg,var(--ac),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:var(--t2);font-size:13px;max-width:420px;line-height:1.8;margin-bottom:20px}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+.bp{background:linear-gradient(135deg,var(--ac),#00b4d8);color:#000;font-weight:700;font-size:13px;padding:9px 19px;border-radius:10px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.bp:hover{transform:translateY(-2px);box-shadow:0 7px 18px rgba(0,229,255,.24)}
+.bo{background:transparent;border:1px solid rgba(255,255,255,.12);color:var(--tx);font-size:13px;padding:9px 19px;border-radius:10px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s}
+.bo:hover{border-color:rgba(255,255,255,.24);background:rgba(255,255,255,.04)}
+.hstats{display:flex;gap:22px;margin-top:24px;padding-top:16px;border-top:1px solid rgba(255,255,255,.05);flex-wrap:wrap}
+.hst .n{display:block;font-family:'Syne',sans-serif;font-weight:700;font-size:19px;color:var(--ac)}
+.hst .l{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1px}
+
+/* CATS */
+.cats{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px;max-width:1100px;margin:15px auto 0}
+.cc{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:6px 13px;font-size:12px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.cc:hover,.cc.on{background:rgba(0,229,255,.09);border-color:rgba(0,229,255,.2);color:var(--ac)}
+
+/* GRID */
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:13px}
+.card{background:var(--card);border:1px solid var(--cb);border-radius:var(--r);overflow:hidden;transition:all .22s;cursor:pointer;animation:fu .36s ease both}
+.card:nth-child(1){animation-delay:.03s}.card:nth-child(2){animation-delay:.06s}.card:nth-child(3){animation-delay:.09s}.card:nth-child(4){animation-delay:.12s}.card:nth-child(5){animation-delay:.15s}
+@keyframes fu{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.card:hover{transform:translateY(-3px);border-color:rgba(0,229,255,.17);box-shadow:0 10px 28px rgba(0,0,0,.44)}
+.c-img{width:100%;height:155px;background:linear-gradient(135deg,#111827,#1c2a3e);display:flex;align-items:center;justify-content:center;font-size:44px;position:relative;overflow:hidden}
+.c-img img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.c-fb{position:relative;z-index:1;pointer-events:none}
+.cbody{padding:13px}
+.cm{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.ccat{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--ac);font-weight:500}
+.cdot{width:3px;height:3px;border-radius:50%;background:var(--t3)}
+.cda{font-size:10px;color:var(--t3)}
+.ctl{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;line-height:1.4;margin-bottom:6px}
+.cde{font-size:12px;color:var(--t2);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:11px}
+.cf{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bdl{background:linear-gradient(135deg,var(--ac),#00b4d8);color:#000;font-size:11px;font-weight:700;padding:6px 12px;border-radius:7px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:4px;transition:all .2s;text-decoration:none}
+.bdl:hover{transform:scale(1.03)}
+.blk{background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.2);color:#a78bfa;font-size:11px;font-weight:500;padding:6px 12px;border-radius:7px;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:4px;transition:all .2s;text-decoration:none}
+.blk:hover{background:rgba(124,58,237,.16)}
+.bsh{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--t2);font-size:11px;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:4px;transition:all .2s;margin-left:auto}
+.bsh:hover{background:rgba(255,255,255,.08)}
+.cstats{display:flex;gap:10px;padding:7px 13px;border-top:1px solid rgba(255,255,255,.05);font-size:11px;color:var(--t3)}
+
+/* TRENDING */
+.tl{display:flex;flex-direction:column;gap:9px}
+.ti{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--cb);border-radius:11px;padding:10px 12px;cursor:pointer;transition:all .2s}
+.ti:hover{border-color:rgba(0,229,255,.13);transform:translateX(3px)}
+.tn{font-family:'Syne',sans-serif;font-weight:800;font-size:15px;color:var(--t3);width:22px;text-align:center;flex-shrink:0}
+.tn.top{color:var(--ac)}
+.tth{width:38px;height:38px;border-radius:8px;background:linear-gradient(135deg,#1a2035,#0d1525);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:17px;overflow:hidden}
+.tth img{width:100%;height:100%;object-fit:cover}
+.ti-info{flex:1;min-width:0}
+.ti-t{font-weight:500;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ti-s{font-size:10px;color:var(--t3);margin-top:2px}
+
+/* POST MODAL */
+#mov{position:fixed;inset:0;background:rgba(0,0,0,.86);z-index:2000;opacity:0;pointer-events:none;transition:opacity .27s;backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;padding:14px}
+#mov.open{opacity:1;pointer-events:all}
+#md{background:var(--bg2);border:1px solid rgba(255,255,255,.08);border-radius:19px 19px 0 0;width:100%;max-width:620px;max-height:90vh;overflow-y:auto;transform:translateY(48px);transition:transform .36s cubic-bezier(.16,1,.3,1)}
+@media(min-width:560px){#md{border-radius:19px;transform:translateY(30px) scale(.96)}}
+#mov.open #md{transform:none}
+.mhd{position:sticky;top:0;background:var(--bg2);padding:13px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.05);z-index:1}
+.mtt{font-family:'Syne',sans-serif;font-weight:700;font-size:13px}
+.mx{width:27px;height:27px;border:none;background:rgba(255,255,255,.06);border-radius:7px;cursor:pointer;color:var(--t2);font-size:13px;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.mx:hover{background:rgba(255,255,255,.11)}
+.mbody{padding:16px}
+.m-img{width:100%;height:170px;border-radius:12px;background:linear-gradient(135deg,#111827,#1c2a3e);display:flex;align-items:center;justify-content:center;font-size:54px;margin-bottom:14px;overflow:hidden;position:relative}
+.m-img img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.mfb{position:relative;z-index:1;pointer-events:none}
+.mtags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:11px}
+.mtag{background:rgba(0,229,255,.07);border:1px solid rgba(0,229,255,.12);color:var(--ac);font-size:10px;padding:2px 8px;border-radius:5px}
+.mtag.t2{background:rgba(249,115,22,.07);border-color:rgba(249,115,22,.13);color:#fb923c}
+.mtag.t3{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.07);color:var(--t3)}
+.mttl{font-family:'Syne',sans-serif;font-weight:700;font-size:19px;margin-bottom:7px}
+.mdesc{color:var(--t2);line-height:1.8;font-size:13px;margin-bottom:15px;white-space:pre-wrap}
+.macts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.mstats{display:flex;gap:14px;padding:9px 0;border-top:1px solid rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.05);margin-bottom:14px;font-size:12px;color:var(--t2)}
+
+/* COMMENTS */
+.csec{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.05)}
+.cstit{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:12px}
+.cfbox{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:11px;margin-bottom:14px}
+.cfbox textarea{width:100%;background:transparent;border:none;outline:none;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:13px;resize:none;line-height:1.6;min-height:52px}
+.cfbox textarea::placeholder{color:var(--t3)}
+.cfft{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.05);gap:8px}
+.cnm{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:7px;padding:5px 10px;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:11px;outline:none;flex:1;min-width:0}
+.cnm::placeholder{color:var(--t3)}
+.bpc{background:linear-gradient(135deg,var(--a2),#9333ea);color:#fff;font-size:11px;font-weight:600;padding:6px 13px;border-radius:7px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap;transition:opacity .2s}
+.bpc:hover{opacity:.85}
+.ci{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.ci:last-child{border-bottom:none}
+.cihd{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.ciav{width:27px;height:27px;border-radius:50%;background:linear-gradient(135deg,var(--a2),var(--ac));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:700;font-size:11px;color:#fff;flex-shrink:0}
+.ciau{font-weight:500;font-size:12px}
+.citm{font-size:10px;color:var(--t3);margin-left:auto}
+.citx{font-size:12px;color:var(--t2);line-height:1.7;padding-left:35px}
+.ciac{display:flex;gap:9px;padding-left:35px;margin-top:4px}
+.cib{font-size:11px;color:var(--t3);cursor:pointer;background:none;border:none;font-family:'DM Sans',sans-serif;transition:color .18s}
+.cib:hover{color:var(--ac)}
+.cipn{background:rgba(0,229,255,.04);border-left:2px solid var(--ac);padding-left:8px;border-radius:0 7px 7px 0}
+.rfrm{margin-left:35px;margin-top:7px;display:none}
+.rfrm.open{display:block}
+.rfrm textarea{width:100%;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:7px;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:12px;resize:none;outline:none;min-height:42px}
+.rplies{padding-left:35px;margin-top:6px}
+.ri{padding:5px 0;border-top:1px solid rgba(255,255,255,.04)}
+
+/* SHARE MODAL */
+#shov{position:fixed;inset:0;z-index:3000;display:flex;align-items:flex-end;justify-content:center;padding:14px;background:rgba(0,0,0,.74);backdrop-filter:blur(7px);opacity:0;pointer-events:none;transition:opacity .26s}
+#shov.open{opacity:1;pointer-events:all}
+.shbox{background:var(--bg2);border:1px solid rgba(255,255,255,.08);border-radius:18px;width:100%;max-width:370px;padding:20px;transform:translateY(32px);transition:transform .32s cubic-bezier(.16,1,.3,1)}
+#shov.open .shbox{transform:none}
+.shttl{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:3px}
+.shsub{font-size:11px;color:var(--t3);margin-bottom:15px}
+.shgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.shb{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 7px;border-radius:10px;cursor:pointer;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);transition:all .2s;font-size:11px;color:var(--t2)}
+.shb:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.06)}
+.shb .ico{font-size:19px}
+.shcopy{width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:8px 11px;display:flex;align-items:center;gap:8px}
+.shcopy input{flex:1;background:transparent;border:none;outline:none;color:var(--tx);font-size:12px;font-family:'DM Sans',sans-serif}
+.shcbtn{background:var(--ac);color:#000;font-size:10px;font-weight:700;padding:4px 9px;border-radius:5px;border:none;cursor:pointer;white-space:nowrap;font-family:'DM Sans',sans-serif}
+.shcancel{width:100%;background:transparent;border:none;color:var(--t3);font-size:12px;padding:8px;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:4px}
+
+/* FOOTER */
+footer{border-top:1px solid rgba(255,255,255,.05);padding:26px 16px;max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:580px){footer{grid-template-columns:2fr 1fr 1fr}}
+.fb .fl{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;letter-spacing:3px;background:linear-gradient(90deg,var(--ac),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px;display:flex;align-items:center;gap:7px}
+.fb .fl-ico{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--ac),var(--a2));display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.fb .fl-ico img{width:100%;height:100%;object-fit:cover}
+.fb p{font-size:12px;color:var(--t3);line-height:1.7;max-width:210px}
+.fc h4{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--t3);margin-bottom:8px;font-weight:600}
+.fc a{display:block;font-size:12px;color:var(--t2);margin-bottom:5px;cursor:pointer;transition:color .18s}
+.fc a:hover{color:var(--ac)}
+.fbot{border-top:1px solid rgba(255,255,255,.05);padding:12px;text-align:center;font-size:11px;color:var(--t3)}
+
+/* TOAST */
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(10px);background:#1a2540;border:1px solid rgba(0,229,255,.17);color:var(--tx);font-size:13px;padding:8px 16px;border-radius:8px;z-index:9999;opacity:0;transition:all .26s;white-space:nowrap;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+#empty{display:none;text-align:center;padding:44px;color:var(--t3)}
+@media(max-width:450px){.hero{padding:26px 18px}.hstats{flex-wrap:wrap;gap:10px}.tbl span{display:none}.tbtags{display:none}}
+</style>
+</head>
+<body>
+
+<!-- NOTIFICATION BANNER -->
+<div id="nb">
+  <div class="nbi">
+    <div class="nbpulse"></div>
+    <div class="nbmsg" id="nbmsg">New post!</div>
+    <button class="nbview" id="nbview-btn">View</button>
+    <button class="nbclose" onclick="closeNB()">✕</button>
+  </div>
+</div>
+
+<!-- ANNOUNCEMENT BANNER -->
+<div id="ann"><span id="ann-text"></span><button class="ann-x" onclick="dismissAnn()">✕</button></div>
+
+<!-- OVERLAY + SIDEBAR -->
+<div id="ov" onclick="cSB()"></div>
+<nav id="sb">
+  <div class="sbh">
+    <div class="sb-logo-ico" id="sb-logo-ico">
+      <svg viewBox="0 0 34 34" fill="none" width="28" height="28"><path d="M9 11h16M17 11v12M12 23h10" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <span class="sb-brand" id="sb-name">TAVRON</span>
+  </div>
+  <div class="snav">
+    <div class="nsl">Menu</div>
+    <div class="ni on" onclick="fP('all');cSB()">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>Home
+    </div>
+    <div class="nsl">Browse</div>
+    <div class="ni" onclick="fP('App');cSB()">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>Apps
+    </div>
+    <div class="ni" onclick="fP('Link');cSB()">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>Links
+    </div>
+    <div class="ni" onclick="gto('trending');cSB()">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>Trending
+    </div>
+    <div class="ni" onclick="gto('latest');cSB()">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>Latest Posts
+    </div>
+    <div class="nsl">Info</div>
+    <div class="ni" onclick="abt();cSB()">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>About
+    </div>
+  </div>
+  <div class="sbf">© 2025 <span id="sbf-name">TAVRON</span></div>
+</nav>
+
+<!-- TOPBAR -->
+<header id="tb">
+  <button id="mb" onclick="oSB()"><span></span><span></span><span></span></button>
+  <div class="tbl">
+    <div class="tbl-ico" id="tbl-ico">
+      <svg viewBox="0 0 34 34" fill="none" width="18" height="18"><path d="M9 11h16M17 11v12M12 23h10" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <span id="tbl-name">TAVRON</span>
+  </div>
+  <div class="sw">
+    <svg class="swi" width="13" height="13" fill="none" stroke="rgba(100,120,150,.5)" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" stroke-width="2"/><path d="m21 21-4.35-4.35" stroke-linecap="round" stroke-width="2"/></svg>
+    <input type="text" id="sinp" placeholder="Search posts, apps, links…" oninput="dSrch(this.value)"/>
+  </div>
+  <div class="tbtags">
+    <button class="tbtag" onclick="fP('App')">📱 Apps</button>
+    <button class="tbtag" onclick="fP('Link')">🔗 Links</button>
+  </div>
+  <div class="tb-bell" onclick="gto('latest')">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+    <div class="bdot" id="bdot"></div>
+  </div>
+</header>
+
+<main>
+  <div class="sec" style="padding-top:10px;padding-bottom:0">
+    <div class="hero">
+      <div class="hbdg">✦ Live content</div>
+      <h1>Discover <span>Premium</span><br/>Apps &amp; Links</h1>
+      <p id="hero-tag">Curated apps, APKs, links and content — published in real time.</p>
+      <div class="hbtns">
+        <button class="bp" onclick="fP('App')">📱 Browse Apps</button>
+        <button class="bo" onclick="gto('latest')">Latest Posts →</button>
+      </div>
+      <div class="hstats">
+        <div class="hst"><span class="n" id="hsp">0</span><span class="l">Posts</span></div>
+        <div class="hst"><span class="n" id="hsv">0</span><span class="l">Views</span></div>
+        <div class="hst"><span class="n" id="hsd">0</span><span class="l">Downloads</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cats" id="cats-row">
+    <div class="cc on" onclick="fP('all');sCC(this)">🌐 All</div>
+  </div>
+
+  <div class="sec" id="trending">
+    <div class="sh"><div class="st"><span class="sd"></span>Trending</div></div>
+    <div class="tl" id="tl-list"></div>
+  </div>
+
+  <div class="sec" id="latest">
+    <div class="sh"><div class="st"><span class="sd"></span>Latest Posts</div></div>
+    <div class="cg" id="pgrid"></div>
+    <div id="empty">
+      <div style="font-size:40px;margin-bottom:9px">📭</div>
+      <div style="font-family:'Syne',sans-serif;font-size:15px;margin-bottom:4px">No posts yet</div>
+      <div style="font-size:12px">The admin hasn't published anything yet. Check back soon!</div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="fb">
+      <div class="fl">
+        <div class="fl-ico" id="footer-ico">
+          <svg viewBox="0 0 34 34" fill="none" width="18" height="18"><path d="M9 11h16M17 11v12M12 23h10" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <span id="footer-name">TAVRON</span>
+      </div>
+      <p>Modern platform for discovering apps, APKs, links and digital content.</p>
+    </div>
+    <div class="fc"><h4>Browse</h4><a onclick="fP('all')">All Posts</a><a onclick="fP('App')">Apps & APKs</a><a onclick="fP('Link')">Links</a></div>
+    <div class="fc"><h4>TAVRON</h4><a onclick="abt()">About</a><a onclick="document.getElementById('sinp').focus()">Search</a></div>
+  </footer>
+  <div class="fbot">© 2025 <span id="fbot-name">TAVRON</span> · Built with ♥</div>
+</main>
+
+<!-- POST MODAL -->
+<div id="mov" onclick="hMC(event)">
+  <div id="md">
+    <div class="mhd"><span class="mtt">Post Details</span><button class="mx" onclick="cM()">✕</button></div>
+    <div class="mbody" id="mbd"></div>
+  </div>
+</div>
+
+<!-- SHARE MODAL -->
+<div id="shov" onclick="hSC(event)">
+  <div class="shbox">
+    <div class="shttl">Share this post</div>
+    <div class="shsub">Choose how to share</div>
+    <div class="shgrid">
+      <div class="shb" onclick="sv('whatsapp')"><span class="ico">💬</span>WhatsApp</div>
+      <div class="shb" onclick="sv('facebook')"><span class="ico">📘</span>Facebook</div>
+      <div class="shb" onclick="sv('telegram')"><span class="ico">✈️</span>Telegram</div>
+      <div class="shb" onclick="sv('twitter')"><span class="ico">🐦</span>Twitter</div>
+      <div class="shb" onclick="sv('email')"><span class="ico">📧</span>Email</div>
+      <div class="shb" onclick="ns()"><span class="ico">↗️</span>More</div>
+    </div>
+    <div class="shcopy">
+      <input type="text" id="shurl" readonly/>
+      <button class="shcbtn" onclick="cpL()">Copy</button>
+    </div>
+    <button class="shcancel" onclick="cSh()">Cancel</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ════════════════════════════════
+// STORAGE KEYS (shared with admin)
+// ════════════════════════════════
+const SK   = 'tvn_posts';
+const CK   = 'tvn_comments';
+const STK  = 'tvn_stats';
+const SITE = 'tvn_site';
+const ANNK = 'tvn_ann';
+const NK   = 'tvn_notif_seen';
+const SES  = 'tvn_sessions';
+
+const gP = ()=>{ try{return JSON.parse(localStorage.getItem(SK))||[];}catch{return[];} };
+const gC = ()=>{ try{return JSON.parse(localStorage.getItem(CK))||{};}catch{return{};} };
+const gS = ()=>{ try{return JSON.parse(localStorage.getItem(STK))||{};}catch{return{};} };
+const gSite=()=>{ try{return JSON.parse(localStorage.getItem(SITE))||{};}catch{return{};} };
+const svC = c=>localStorage.setItem(CK,JSON.stringify(c));
+const svS = s=>localStorage.setItem(STK,JSON.stringify(s));
+
+// ════════════════════════════════
+// STATS — real, no fakes
+// ════════════════════════════════
+function track(pid, type){
+  const s=gS();
+  if(!s[pid]) s[pid]={views:0,downloads:0};
+  s[pid][type]=(s[pid][type]||0)+1;
+  s[pid].lastSeen=Date.now();
+  svS(s);
+  emit(type,{pid,title:(gP().find(p=>p.id===pid)||{}).title||''});
+  rHero();
+}
+
+// ════════════════════════════════
+// REAL-TIME
+// ════════════════════════════════
+const SID  = Math.random().toString(36).slice(2);
+const CHAN = new BroadcastChannel('tvn_rt');
+
+function emit(type,data){
+  CHAN.postMessage({type,data,ts:Date.now(),src:'user',sid:SID});
+  try{
+    const log=JSON.parse(localStorage.getItem('tvn_rtlog')||'[]');
+    log.unshift({type,data,ts:Date.now(),src:'user'});
+    if(log.length>300) log.length=300;
+    localStorage.setItem('tvn_rtlog',JSON.stringify(log));
+  }catch{}
+}
+
+CHAN.onmessage=e=>{
+  const ev=e.data; if(!ev||ev.src!=='user') return;
+  if(['new_post','post_update','post_delete'].includes(ev.type)){rAll();if(ev.type==='new_post')showNB(ev.data);}
+  if(ev.type==='site_update'){applyBranding();}
+  if(ev.type==='announcement'){loadAnn();}
+};
+
+window.addEventListener('storage',e=>{
+  if(e.key===SK){rAll();checkNew();}
+  if(e.key===CK&&curPostId){const el=document.getElementById('cl'+curPostId);if(el)el.innerHTML=bCL(curPostId,gC()[curPostId]||[]);}
+  if(e.key===STK) rHero();
+  if(e.key===SITE) applyBranding();
+  if(e.key===ANNK) loadAnn();
+});
+
+// heartbeat
+const hbInterval=setInterval(()=>{
+  try{
+    const s=JSON.parse(localStorage.getItem(SES)||'{}');
+    s[SID]=Date.now();
+    Object.keys(s).forEach(k=>{if(Date.now()-s[k]>20000)delete s[k];});
+    localStorage.setItem(SES,JSON.stringify(s));
+  }catch{}
+  emit('hb',{sid:SID});
+},8000);
+// run once
+try{const s=JSON.parse(localStorage.getItem(SES)||'{}');s[SID]=Date.now();localStorage.setItem(SES,JSON.stringify(s));}catch{}
+window.addEventListener('beforeunload',()=>{try{const s=JSON.parse(localStorage.getItem(SES)||'{}');delete s[SID];localStorage.setItem(SES,JSON.stringify(s));}catch{}});
+
+// ════════════════════════════════
+// NOTIFICATIONS
+// ════════════════════════════════
+let nbPostId=null;
+
+function checkNew(){
+  const posts=gP(); if(!posts.length) return;
+  const seen=parseInt(localStorage.getItem(NK)||'0');
+  const newP=posts.filter(p=>p.status!=='draft'&&new Date(p.createdAt||p.date||0).getTime()>seen);
+  if(newP.length) showNB(newP[0]);
+}
+
+function showNB(post){
+  if(!post) return;
+  nbPostId=post.id;
+  document.getElementById('nbmsg').innerHTML=`🔔 New: <strong>${xT(post.title||'Post')}</strong>`;
+  document.getElementById('nbview-btn').onclick=()=>{closeNB();const p=gP().find(x=>x.id===nbPostId);if(p)openModal(p);localStorage.setItem(NK,Date.now().toString());};
+  document.getElementById('nb').classList.add('show');
+  document.getElementById('tb').classList.add('pushed');
+  document.getElementById('bdot').classList.add('on');
+  setTimeout(()=>{if(document.getElementById('nb').classList.contains('show'))closeNB();},9000);
+}
+function closeNB(){
+  document.getElementById('nb').classList.remove('show');
+  document.getElementById('tb').classList.remove('pushed');
+  document.getElementById('bdot').classList.remove('on');
+  localStorage.setItem(NK,Date.now().toString());
+}
+
+// ════════════════════════════════
+// ANNOUNCEMENT BANNER
+// ════════════════════════════════
+function loadAnn(){
+  try{
+    const raw=localStorage.getItem(ANNK);
+    const bar=document.getElementById('ann');
+    if(!raw){bar.style.display='none';return;}
+    const a=JSON.parse(raw);
+    document.getElementById('ann-text').textContent=a.text||'';
+    bar.className=a.type||'info';
+    bar.style.display='block';
+  }catch{document.getElementById('ann').style.display='none';}
+}
+function dismissAnn(){document.getElementById('ann').style.display='none';}
+
+// ════════════════════════════════
+// BRANDING
+// ════════════════════════════════
+function applyBranding(){
+  const s=gSite();
+  const logo=s.logo||'';
+  const name=s.name||'TAVRON';
+  const color=s.accentColor||'#00e5ff';
+  document.documentElement.style.setProperty('--ac',color);
+  document.title=name;
+  // logo icons
+  const svgFallback=`<svg viewBox="0 0 34 34" fill="none" width="100%" height="100%"><path d="M9 11h16M17 11v12M12 23h10" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const logoContent=logo?`<img src="${logo}" style="width:100%;height:100%;object-fit:cover"/>`:svgFallback;
+  ['sb-logo-ico','tbl-ico','footer-ico'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=logoContent;});
+  // names
+  ['sb-name','tbl-name','footer-name','sbf-name','fbot-name'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=name;});
+  // tagline
+  const tg=document.getElementById('hero-tag');if(tg&&s.tagline)tg.textContent=s.tagline;
+  // feature toggles
+  const tv=s.toggles||{};
+  document.querySelectorAll('.bsh').forEach(el=>el.style.display=tv.share===false?'none':'');
+  document.querySelectorAll('.csec').forEach(el=>el.style.display=tv.cmts===false?'none':'');
+  document.querySelectorAll('.cstats').forEach(el=>el.style.display=tv.views===false?'none':'');
+}
+
+// ════════════════════════════════
+// INIT
+// ════════════════════════════════
+let curF='all',curQ='',curPostId=null,shareId=null;
+
+window.addEventListener('DOMContentLoaded',()=>{
+  applyBranding(); loadAnn(); rAll(); checkNew(); handleHash();
+});
+window.addEventListener('hashchange',handleHash);
+function rAll(){ rHero(); rCats(); rTrend(); rPosts(); }
+
+function handleHash(){
+  const h=location.hash;
+  if(h.startsWith('#post-')){const p=gP().find(x=>x.id===h.replace('#post-',''));if(p)openModal(p);}
+}
+
+// ════════════════════════════════
+// RENDER
+// ════════════════════════════════
+function rHero(){
+  const posts=gP().filter(p=>p.status!=='draft'),stats=gS();
+  let tv=0,td=0;
+  posts.forEach(p=>{const s=stats[p.id]||{};tv+=(s.views||0);td+=(s.downloads||0);});
+  document.getElementById('hsp').textContent=posts.length;
+  document.getElementById('hsv').textContent=fN(tv);
+  document.getElementById('hsd').textContent=fN(td);
+}
+
+function rCats(){
+  const posts=gP().filter(p=>p.status!=='draft');
+  const cats=[...new Set(posts.map(p=>p.category))].filter(Boolean);
+  const row=document.getElementById('cats-row');
+  while(row.children.length>1) row.removeChild(row.lastChild);
+  const em={App:'📱',APK:'📱',Link:'🔗',Game:'🎮',Tutorial:'📚',News:'📰',Tool:'⚒️'};
+  cats.forEach(c=>{
+    const el=document.createElement('div'); el.className='cc'; el.textContent=(em[c]||'📁')+' '+c;
+    el.onclick=()=>{fP(c);sCC(el);};
+    row.appendChild(el);
+  });
+}
+
+function rTrend(){
+  const posts=gP().filter(p=>p.status!=='draft'),stats=gS();
+  const el=document.getElementById('tl-list');
+  if(!posts.length){el.innerHTML='<div style="color:var(--t3);font-size:13px;padding:6px 0">No posts yet.</div>';return;}
+  const sc=posts.map(p=>{const s=stats[p.id]||{};return{...p,sc:(s.views||0)+(s.downloads||0)*4};}).sort((a,b)=>b.sc-a.sc).slice(0,5);
+  el.innerHTML=sc.map((p,i)=>{
+    const tThumb=p.image?`<img src="${xT(p.image)}" onerror="this.style.display='none'"/>`:p.emoji||'📦';
+    return `<div class="ti" onclick="openModal(${esc(p)})">
+      <div class="tn ${i<3?'top':''}">${i+1}</div>
+      <div class="tth">${tThumb}</div>
+      <div class="ti-info">
+        <div class="ti-t">${xT(p.title)}</div>
+        <div class="ti-s">${xT(p.category)} · ${fN((stats[p.id]||{}).views||0)} views</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function rPosts(){
+  const site=gSite(),tv=site.toggles||{};
+  const allPosts=gP().filter(p=>p.status!=='draft');
+  const posts=allPosts.filter(p=>{
+    const mf=curF==='all'||p.category===curF||p.type===curF;
+    const q=curQ.toLowerCase();
+    return mf&&(!q||(p.title||'').toLowerCase().includes(q)||(p.desc||'').toLowerCase().includes(q));
+  });
+  const grid=document.getElementById('pgrid'),empty=document.getElementById('empty');
+  if(!posts.length){grid.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  const stats=gS(),cmts=gC();
+  grid.innerHTML=posts.map(p=>{
+    const s=stats[p.id]||{};
+    const isFeat=p.status==='featured';
+    const imgArea=p.image
+      ?`<img src="${xT(p.image)}" alt="" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0" onerror="this.style.display='none';this.parentElement.querySelector('.c-fb').style.display='flex'"/><div class="c-fb" style="display:none;width:100%;height:100%;align-items:center;justify-content:center;font-size:44px;position:absolute">${p.emoji||'📦'}</div>`
+      :`<div class="c-fb" style="font-size:44px">${p.emoji||'📦'}</div>`;
+    const ncmt=(cmts[p.id]||[]).length;
+    // Determine action button
+    let actionBtn='';
+    if(p.type==='App'&&p.downloadUrl){
+      actionBtn=`<a class="bdl" href="${xT(p.downloadUrl)}" target="_blank" rel="noopener noreferrer" download onclick="dDl('${p.id}',event)">⬇️ Download APK</a>`;
+    } else if(p.type==='App'){
+      actionBtn=`<button class="bdl" onclick="dDl('${p.id}',event)">⬇️ Download</button>`;
+    } else if(p.type==='Link'&&p.url){
+      actionBtn=`<a class="blk" href="${xT(p.url)}" target="_blank" rel="noopener noreferrer" onclick="track('${p.id}','views');emit('visit',{pid:'${p.id}',title:'${xT(p.title).replace(/'/g,"\\'")}'})" style="pointer-events:all">🔗 Visit Link</a>`;
+    }
+    return `<div class="card" style="${isFeat?'border-color:rgba(234,179,8,.32)':''}" onclick="openModal(${esc(p)})">
+      ${isFeat?'<div style="background:rgba(234,179,8,.11);border-bottom:1px solid rgba(234,179,8,.18);padding:4px 12px;font-size:10px;font-weight:700;color:#fbbf24;letter-spacing:1px">⭐ FEATURED</div>':''}
+      <div class="c-img" style="position:relative">${imgArea}</div>
+      <div class="cbody">
+        <div class="cm"><span class="ccat">${xT(p.category)}</span><span class="cdot"></span><span class="cda">${fD(p.createdAt||p.date)}</span></div>
+        <div class="ctl">${xT(p.title)}</div>
+        <div class="cde">${xT(p.desc)}</div>
+        <div class="cf" onclick="event.stopPropagation()">
+          ${actionBtn}
+          ${tv.share!==false?`<button class="bsh" onclick="oSh('${p.id}',event)">↗ Share</button>`:''}
+        </div>
+      </div>
+      ${tv.views!==false?`<div class="cstats"><span>👁 ${fN(s.views||0)}</span>${tv.dlcount!==false&&p.type==='App'?`<span>⬇️ ${fN(s.downloads||0)}</span>`:''}<span>💬 ${ncmt}</span></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════
+// MODAL
+// ════════════════════════════════
+function openModal(p){
+  curPostId=p.id;
+  track(p.id,'views');
+  history.replaceState(null,null,'#post-'+p.id);
+  const s=gS()[p.id]||{},cmts=gC()[p.id]||[];
+  const site=gSite(),tv=site.toggles||{};
+  const imgArea=p.image
+    ?`<img src="${xT(p.image)}" alt="" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/><div class="mfb" style="display:none;font-size:54px">${p.emoji||'📦'}</div>`
+    :`<div class="mfb" style="font-size:54px">${p.emoji||'📦'}</div>`;
+  // Action button in modal
+  let mainAction='';
+  if(p.type==='App'&&p.downloadUrl){
+    mainAction=`<a class="bdl" href="${xT(p.downloadUrl)}" target="_blank" rel="noopener noreferrer" download onclick="dDl('${p.id}',event)" style="font-size:13px;padding:9px 18px">⬇️ Download APK</a>`;
+  } else if(p.type==='App'){
+    mainAction=`<button class="bdl" onclick="dDl('${p.id}',event)" style="font-size:13px;padding:9px 18px">⬇️ Download</button>`;
+  } else if(p.type==='Link'&&p.url){
+    mainAction=`<a class="blk" href="${xT(p.url)}" target="_blank" rel="noopener noreferrer" onclick="track('${p.id}','views');emit('visit',{pid:'${p.id}',title:'${xT(p.title).replace(/'/g,"\\'")}'})" style="font-size:13px;padding:9px 18px">🔗 Open Link</a>`;
+  }
+  document.getElementById('mbd').innerHTML=`
+    <div class="m-img" style="position:relative">${imgArea}</div>
+    <div class="mtags">
+      <span class="mtag">${xT(p.category)}</span>
+      <span class="mtag t2">${xT(p.type)}</span>
+      <span class="mtag t3">${fD(p.createdAt||p.date)}</span>
+      ${p.status==='featured'?'<span class="mtag" style="background:rgba(234,179,8,.1);border-color:rgba(234,179,8,.2);color:#fbbf24">⭐ Featured</span>':''}
+    </div>
+    <div class="mttl">${xT(p.title)}</div>
+    <div class="mdesc">${xT(p.desc)}</div>
+    <div class="macts">
+      ${mainAction}
+      ${tv.share!==false?`<button class="bsh" onclick="oSh('${p.id}',event)" style="font-size:13px;padding:9px 14px">↗ Share</button>`:''}
+    </div>
+    <div class="mstats">
+      <span>👁 <span id="mv${p.id}">${fN(s.views||0)}</span> views</span>
+      <span>⬇️ <span id="md${p.id}">${fN(s.downloads||0)}</span> downloads</span>
+      <span>💬 ${cmts.length} comments</span>
+    </div>
+    ${tv.cmts!==false?`<div class="csec">
+      <div class="cstit" id="ctlb${p.id}">Comments (${cmts.length})</div>
+      <div class="cfbox">
+        <textarea id="ctx${p.id}" placeholder="Write a comment…"></textarea>
+        <div class="cfft">
+          <input class="cnm" id="cnm${p.id}" placeholder="Your name" value="${xT(sNm())}"/>
+          <button class="bpc" onclick="sCmt('${p.id}')">Post Comment</button>
+        </div>
+      </div>
+      <div id="cl${p.id}">${bCL(p.id,cmts)}</div>
+    </div>`:''}`;
+  document.getElementById('mov').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function cM(){
+  document.getElementById('mov').classList.remove('open');
+  document.body.style.overflow='';
+  if(location.hash.startsWith('#post-')) history.pushState(null,null,' ');
+  curPostId=null;
+}
+function hMC(e){if(e.target===document.getElementById('mov'))cM();}
+
+// ════════════════════════════════
+// COMMENTS — real, per-post
+// ════════════════════════════════
+function bCL(pid,cmts){
+  if(!cmts.length) return '<div style="text-align:center;padding:18px;color:var(--t3);font-size:13px">No comments yet. Be the first!</div>';
+  return [...cmts.filter(c=>c.pinned),...cmts.filter(c=>!c.pinned)].map((c,i)=>bCI(pid,c,i)).join('');
+}
+function bCI(pid,c,i){
+  const ini=(c.name||'A')[0].toUpperCase();
+  const rh=(c.replies||[]).map(r=>`<div class="ri">
+    <div class="cihd"><div class="ciav" style="width:24px;height:24px;font-size:10px">${(r.name||'A')[0].toUpperCase()}</div>
+    <span class="ciau" style="font-size:11px">${xT(r.name||'Anonymous')}</span>
+    <span class="citm">${fD(r.date)}</span></div>
+    <div class="citx" style="padding-left:32px;font-size:12px">${xT(r.text)}</div>
+  </div>`).join('');
+  return `<div class="ci ${c.pinned?'cipn':''}">
+    ${c.pinned?'<div style="font-size:10px;color:var(--ac);font-weight:600;margin-bottom:4px">📌 Pinned</div>':''}
+    <div class="cihd">
+      <div class="ciav">${ini}</div>
+      <span class="ciau">${xT(c.name||'Anonymous')}</span>
+      <span class="citm">${fD(c.date)}</span>
+    </div>
+    <div class="citx">${xT(c.text)}</div>
+    <div class="ciac"><button class="cib" onclick="tRply('${pid}',${i})">↩ Reply</button></div>
+    <div class="rfrm" id="rf${pid}${i}">
+      <textarea placeholder="Write a reply…" id="rt${pid}${i}"></textarea>
+      <div style="display:flex;gap:6px;margin-top:5px">
+        <input class="cnm" placeholder="Name" id="rn${pid}${i}" value="${xT(sNm())}" style="flex:1"/>
+        <button class="bpc" onclick="sRply('${pid}',${i})">Reply</button>
+      </div>
+    </div>
+    ${rh?`<div class="rplies">${rh}</div>`:''}
+  </div>`;
+}
+function sCmt(pid){
+  const txtEl=document.getElementById('ctx'+pid),nmEl=document.getElementById('cnm'+pid);
+  const text=txtEl?.value.trim(),name=nmEl?.value.trim()||'Anonymous';
+  if(!text){toast('Please write something first');return;}
+  svNm(name);
+  const all=gC(); if(!all[pid]) all[pid]=[];
+  all[pid].push({text,name,date:new Date().toISOString(),replies:[],pinned:false});
+  svC(all); txtEl.value='';
+  document.getElementById('cl'+pid).innerHTML=bCL(pid,all[pid]);
+  const tl=document.getElementById('ctlb'+pid); if(tl) tl.textContent='Comments ('+all[pid].length+')';
+  emit('comment',{pid,name,text:text.slice(0,80),title:(gP().find(p=>p.id===pid)||{}).title||''});
+  toast('✅ Comment posted!');
+}
+function sRply(pid,i){
+  const txtEl=document.getElementById('rt'+pid+i),nmEl=document.getElementById('rn'+pid+i);
+  const text=txtEl?.value.trim(),name=nmEl?.value.trim()||'Anonymous';
+  if(!text){toast('Write a reply first');return;}
+  svNm(name);
+  const all=gC(); if(!all[pid]||!all[pid][i]) return;
+  if(!all[pid][i].replies) all[pid][i].replies=[];
+  all[pid][i].replies.push({text,name,date:new Date().toISOString()});
+  svC(all);
+  document.getElementById('cl'+pid).innerHTML=bCL(pid,all[pid]);
+  emit('reply',{pid,name,text:text.slice(0,60)});
+  toast('✅ Reply posted!');
+}
+function tRply(pid,i){document.getElementById('rf'+pid+i)?.classList.toggle('open');}
+
+// ════════════════════════════════
+// DOWNLOAD — APK / file
+// ════════════════════════════════
+function dDl(pid,e){
+  if(e) e.stopPropagation();
+  track(pid,'downloads');
+  rPosts();
+  const dlEl=document.getElementById('md'+pid); if(dlEl) dlEl.textContent=fN((gS()[pid]||{}).downloads||0);
+  toast('⬇️ Download started!');
+  // If no href on the element, open the download URL
+  const p=gP().find(x=>x.id===pid);
+  if(p?.downloadUrl&&e?.target?.tagName!=='A') window.open(p.downloadUrl,'_blank','noopener');
+}
+
+// ════════════════════════════════
+// SHARE
+// ════════════════════════════════
+function oSh(pid,e){
+  if(e) e.stopPropagation();
+  shareId=pid;
+  document.getElementById('shurl').value=location.origin+location.pathname+'#post-'+pid;
+  document.getElementById('shov').classList.add('open');
+}
+function cSh(){document.getElementById('shov').classList.remove('open');}
+function hSC(e){if(e.target===document.getElementById('shov'))cSh();}
+function sv(pl){
+  const raw=document.getElementById('shurl').value;
+  const url=encodeURIComponent(raw);
+  const p=gP().find(x=>x.id===shareId);
+  const title=encodeURIComponent(p?p.title:'Check this on TAVRON');
+  const full=encodeURIComponent((p?p.title:'Check this on TAVRON')+'\n'+raw);
+  const L={
+    whatsapp:`https://api.whatsapp.com/send?text=${full}`,
+    facebook:`https://www.facebook.com/sharer/sharer.php?u=${url}`,
+    telegram:`https://t.me/share/url?url=${url}&text=${title}`,
+    twitter:`https://twitter.com/intent/tweet?text=${title}&url=${url}`,
+    email:`mailto:?subject=${title}&body=${full}`
+  };
+  if(L[pl]) window.open(L[pl],'_blank','noopener,noreferrer');
+  emit('share',{pid:shareId,platform:pl}); cSh();
+  toast('✅ Shared via '+pl+'!');
+}
+function ns(){
+  const u=document.getElementById('shurl').value,p=gP().find(x=>x.id===shareId);
+  if(navigator.share) navigator.share({title:p?.title||'TAVRON',text:p?.desc||'',url:u}).then(()=>emit('share',{pid:shareId,platform:'native'})).catch(()=>cpL());
+  else cpL();
+  cSh();
+}
+function cpL(){
+  const v=document.getElementById('shurl').value;
+  navigator.clipboard.writeText(v).then(()=>toast('✅ Link copied!')).catch(()=>{document.getElementById('shurl').select();document.execCommand('copy');toast('✅ Link copied!');});
+}
+
+// ════════════════════════════════
+// UI HELPERS
+// ════════════════════════════════
+function fP(c){curF=c;rPosts();}
+function dSrch(q){curQ=q;rPosts();}
+function oSB(){document.getElementById('sb').classList.add('open');document.getElementById('ov').classList.add('open');}
+function cSB(){document.getElementById('sb').classList.remove('open');document.getElementById('ov').classList.remove('open');}
+function gto(id){document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});cSB();}
+function sCC(el){document.querySelectorAll('.cc').forEach(c=>c.classList.remove('on'));el.classList.add('on');}
+function abt(){
+  const s=gSite(),name=s.name||'TAVRON',logo=s.logo||'';
+  const logoEl=logo?`<img src="${logo}" style="width:60px;height:60px;border-radius:13px;object-fit:cover;margin-bottom:12px"/>`:`<div style="width:60px;height:60px;border-radius:13px;background:linear-gradient(135deg,var(--ac),var(--a2));display:flex;align-items:center;justify-content:center;margin:0 auto 12px"><svg viewBox="0 0 34 34" fill="none" width="32" height="32"><path d="M9 11h16M17 11v12M12 23h10" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+  document.getElementById('mbd').innerHTML=`<div style="text-align:center;padding:26px 0">${logoEl}
+    <div class="mttl" style="text-align:center;font-size:22px;margin-bottom:8px">${xT(name)}</div>
+    <div style="color:var(--t2);font-size:13px;line-height:1.8;max-width:320px;margin:0 auto">
+      Modern content platform for discovering, downloading and sharing apps, APKs, links and digital resources.<br/><br/>
+      All content is published by the admin. All stats are real.<br/>Built with ♥
+    </div></div>`;
+  document.getElementById('mov').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function sNm(){return localStorage.getItem('tvn_u')||'';}
+function svNm(n){localStorage.setItem('tvn_u',n);}
+function fN(n){n=Number(n)||0;if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1000)return(n/1000).toFixed(1)+'K';return String(n);}
+function fD(d){try{return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}catch{return d||'';}}
+function esc(o){return JSON.stringify(o).replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function xT(t){return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);}
+
+// ══════════════════════════════════════════════════════════════
+// ☁️  FIREBASE CLOUD SYNC — PERMANENT STORAGE ACROSS ALL DEVICES
+// ══════════════════════════════════════════════════════════════
+// IMPORTANT: Paste the SAME Firebase config here as in the admin file.
+// Both files must use the same Firebase project to share data.
+
+const FB_CONFIG = {
+  apiKey: "AIzaSyBLpxr7xT6gJw3ZL9w2lTneM5kZTMLVwNk",
+  authDomain: "tavron-web.firebaseapp.com",
+  databaseURL: "https://tavron-web-default-rtdb.firebaseio.com",
+  projectId: "tavron-web",
+  storageBucket: "tavron-web.firebasestorage.app",
+  messagingSenderId: "1068946897261",
+  appId: "1:1068946897261:web:69a3340e864ee946ac8264"
+};
+
+let fbDB = null;
+let fbConnected = false;
+let fbSyncing = false;
+
+(function initFirebase(){
+  if(FB_CONFIG.apiKey.includes('PASTE')) return; // not configured yet
+  const s1 = document.createElement('script');
+  s1.src = 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js';
+  s1.onload = () => {
+    const s2 = document.createElement('script');
+    s2.src = 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js';
+    s2.onload = () => connectFirebase();
+    document.head.appendChild(s2);
+  };
+  document.head.appendChild(s1);
+})();
+
+function connectFirebase(){
+  try{
+    const app = firebase.initializeApp(FB_CONFIG);
+    fbDB = firebase.database(app);
+    fbDB.ref('.info/connected').on('value', snap => {
+      fbConnected = snap.val() === true;
+      if(fbConnected) pullFromCloud();
+    });
+    // Real-time listener: when admin posts/changes anything, public site updates instantly
+    fbDB.ref('tavron').on('value', snap => {
+      if(fbSyncing) return;
+      const data = snap.val(); if(!data) return;
+      let changed = false;
+      const map = {posts:SK, comments:CK, stats:STK, site:SITE, ann:ANNK};
+      Object.entries(map).forEach(([fbKey,lsKey])=>{
+        if(data[fbKey]!==undefined){
+          const serialized = JSON.stringify(data[fbKey]);
+          if(localStorage.getItem(lsKey)!==serialized){
+            localStorage.setItem(lsKey, serialized);
+            changed = true;
+          }
+        }
+      });
+      if(changed){ rAll(); applyBranding(); loadAnn(); checkNew(); }
+    });
+  }catch(e){ console.error('Firebase (public):', e); }
+}
+
+async function pullFromCloud(){
+  if(!fbDB) return;
+  try{
+    const snap = await fbDB.ref('tavron').get();
+    const data = snap.val(); if(!data) return;
+    const map = {posts:SK, comments:CK, stats:STK, site:SITE, ann:ANNK};
+    Object.entries(map).forEach(([fbKey,lsKey])=>{
+      if(data[fbKey]!==undefined) localStorage.setItem(lsKey, JSON.stringify(data[fbKey]));
+    });
+    rAll(); applyBranding(); loadAnn(); checkNew();
+  }catch(e){ console.error('Pull (public):', e); }
+}
+
+// Override svC (comment save) to also push comments to Firebase
+const _svC_local = svC;
+window.svC = function(c){
+  _svC_local(c);
+  if(!fbDB||!fbConnected) return;
+  fbSyncing = true;
+  fbDB.ref('tavron/comments').set(c).finally(()=>{ fbSyncing=false; });
+};
+
+// Override track to push stats to Firebase
+const _origTrack = track;
+window.track = function(pid, type){
+  _origTrack(pid, type);
+  if(!fbDB||!fbConnected) return;
+  fbSyncing = true;
+  fbDB.ref('tavron/stats').set(gS()).finally(()=>{ fbSyncing=false; });
+};
+</script>
+</body>
+</html>
